@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卷云纹 · 提取与赋予</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>卷云纹 · 提取与赋予</h1>
+      <p id="sub">从圆瓦当拓片中提取局部纹样，在同心环上重新组合，再赋予器物</p>
+    </div>
+    <button id="b-home" class="ghostbtn">返回首页</button>
+  </header>
+
+  <aside class="panel left">
+    <h2>纹样单元</h2>
+    <div class="chips" id="chips"></div>
+    <p class="hint">点一个单元：放到当前选中的环上。<br>把单元拖到纹样上：靠近哪个环就放到哪个环；离所有环都远，就新建一个环。</p>
+
+    <h2 class="gap">导入纹样</h2>
+    <button id="u-pick" class="wide">选择图片（PNG / JPG / SVG）</button>
+    <div id="u-form" hidden>
+      <div class="uhead">导入纹样 · 自动拆分<span>框的颜色：金色 = 将加入；蓝色虚线 = 重复（只留一个）；灰色虚线 = 未选</span></div>
+      <canvas id="u-prev" width="900" height="760"></canvas>
+      <div id="u-stat" class="small"></div>
+      <label class="ctl">线条识别 <output id="uo-th">50</output><input type="range" id="u-th" min="5" max="95" value="50"></label>
+      <label class="chk"><input type="checkbox" id="u-inv"> 反色（浅色线条、深色背景）</label>
+      <label class="ctl">合并距离 <output id="uo-mg">4</output><input type="range" id="u-mg" min="0" max="24" value="4"></label>
+      <label class="chk"><input type="checkbox" id="u-dedup" checked> 相同的单元只保留一个</label>
+      <div class="small ucap">自动拆出的单元（点一下 = 选中 / 取消）</div>
+      <div id="u-cands" class="ucands"></div>
+      <div class="btns tight2">
+        <button id="u-all">全选</button><button id="u-merge">合并选中</button><button id="u-box">手动框选</button>
+      </div>
+      <label class="ctl">名称<input id="u-name" maxlength="14"></label>
+      <label class="ctl">出处<input id="u-src" maxlength="80" placeholder="不填 = 出处不详"></label>
+      <div class="btns tight2">
+        <button id="u-ok">加入选中的单元</button><button id="u-whole">整张作为一个单元</button><button id="u-cancel">取消</button>
+      </div>
+    </div>
+    <p class="hint">适合线稿、拓片或剪影图，背景尽量干净。导入后会出现在上面的单元里，并标注出处；没填出处的标“出处不详”。</p>
+  </aside>
+
+  <main class="stage-wrap">
+    <div id="stage-cell"><canvas id="stage"></canvas><span class="wtag stag">我的纹样</span></div>
+    <!-- 右边：器物窗口 + 金色线描贴图小窗 -->
+    <div id="vwin">
+      <div id="vcv-cell"><canvas id="vcv"></canvas><span class="wtag">器物（粒子）</span></div>
+      <div id="mini-cell">
+        <div class="mini-tabs"><button id="m-tab-a" class="on">上身效果</button><button id="m-tab-b">展开线稿</button><span>金色线描贴图</span></div>
+        <canvas id="mini"></canvas>
+      </div>
+    </div>
+    <div id="mode-tag"></div>
+    <div id="cam-box" hidden>
+      <div class="cam-head"><span>手势捕捉</span><button id="cam-close" title="关闭摄像头">×</button></div>
+      <div class="cam-view"><video id="cam-video" playsinline muted></video><canvas id="cam-ov" width="320" height="240"></canvas></div>
+      <div id="cam-status">未开启</div>
+    </div>
+    <div id="toast"></div>
+  </main>
+
+  <aside class="panel right">
+    <!-- 编辑面板 -->
+    <section id="p-edit">
+      <label class="namebox">纹样名称<input id="i-name" maxlength="30"></label>
+
+      <h2 class="gap">外形</h2>
+      <div class="shapes" id="shape-list"></div>
+      <div id="draw-ctl" hidden>
+        <p class="tips">在左边的网格上画外形：<b>点一下</b> = 加一个顶点；<b>按住拖动</b> = 自由画；点回<b>第一个点</b>或按“完成”就闭合。</p>
+        <label class="chk"><input type="checkbox" id="d-snap" checked> 顶点对齐网格</label>
+        <div class="btns tight2"><button id="d-undo">撤销一点</button><button id="d-clear">清空</button></div>
+        <div class="btns tight2"><button id="d-done" class="primary">完成</button><button id="d-cancel">取消</button></div>
+      </div>
+      <h2 class="gap">同心环 <small id="ring-count">0 / 5</small></h2>
+      <div id="ring-list"></div>
+      <button id="b-addring" class="wide">＋ 添加环</button>
+
+      <div id="ring-ctl">
+        <h3 id="ctl-title">环 1</h3>
+        <label class="ctl">单元
+          <select id="s-unit"></select></label>
+        <label class="ctl">半径（以中心为圆心） <output id="o-rad">0.70</output>
+          <input type="range" id="r-rad" min="0" max="92" value="70"></label>
+        <label class="ctl">数量 <output id="o-cnt">9</output>
+          <input type="range" id="r-cnt" min="1" max="24" value="9"></label>
+        <label class="ctl">单元大小 <output id="o-size">100%</output>
+          <input type="range" id="r-size" min="30" max="200" value="100"></label>
+        <label class="ctl">整环转角 <output id="o-rot">0°</output>
+          <input type="range" id="r-rot" min="-180" max="180" value="0"></label>
+        <button id="b-delring" class="wide subtle">删除这个环</button>
+      </div>
+
+      <div class="btns">
+        <button id="b-undo">撤销</button>
+        <button id="b-clear">清空</button>
+        <button id="b-replay">重新聚拢</button>
+      </div>
+      <div class="btns">
+        <button id="b-save">保存到我的纹样</button>
+        <button id="b-export">导出设计文件</button>
+        <button id="b-shot">保存截图</button>
+      </div>
+      <button id="b-explore" class="wide primary">手电筒探索这个纹样</button>
+      <button id="b-vessel" class="wide primary">赋予器物 →</button>
+      <div id="info" class="info"></div>
+    </section>
+
+    <!-- 探索面板 -->
+    <section id="p-explore" hidden>
+      <h2>手电筒探索</h2>
+      <p class="tips" id="ex-what"></p>
+      <div class="btns tight">
+        <button id="b-cam">开启摄像头手势</button>
+        <button id="b-exreset">重置探索</button>
+        <button id="b-front">视角回正</button>
+      </div>
+      <button id="b-exit" class="wide">退出探索</button>
+      <button id="b-vessel2" class="wide primary">赋予器物 →</button>
+      <div class="prog"><span>已探索</span><b id="ex-pct">0%</b><i><u id="ex-bar"></u></i></div>
+      <div class="found" id="ex-found">已发现的单元：—</div>
+      <p class="tips"><b>只有一只手</b>：不管左手右手，都只是手电筒（没有转向和缩放）。<br>
+        <b>两只手</b>（按画面位置分）：<br>
+        · <b>左边的手 = 缩放</b>：张开 = 原大小，握拳 = 缩小；离开画面后自动回到原大小。<br>
+        · <b>右边的手 = 手电筒 + 转向</b>：移动 = 光；张开 = 光圈最大，握拳 = 聚成一束。<br>
+        　拇指和食指<b>捏住</b>（其余手指伸开），再拖动 = 转向：左右拖 = 左右转，上下拖 = 前后倾；松开 = 停在当前角度。捏住时光停在原地。<br>
+        光停在一个单元上约 1 秒，就“发现”了它。<br>
+        <b>没有摄像头</b>：鼠标移动 = 光；滚轮 = 缩放；Shift + 滚轮 = 光圈；右键（或 Shift + 左键）拖动 = 转向。</p>
+      <div id="info-ex" class="info"></div>
+    </section>
+
+    <!-- 赋予器物面板 -->
+    <section id="p-vessel" hidden>
+      <h2>赋予器物</h2>
+      <p class="tips">选择一件器物，把当前纹样附着上去。</p>
+      <div class="vlist" id="v-list"></div>
+      <button id="v-import" class="wide">导入模型（.glb / .gltf / .obj）</button>
+      <div id="v-imp" hidden>
+        <label class="ctl">贴法
+          <select id="v-mode"><option value="wrap">环绕贴（瓶、罐等）</option><option value="front">正面贴（瓦当、砖等）</option></select></label>
+        <div id="v-wrapctl">
+          <label class="ctl">纹样带上沿 <output id="vo-top">30%</output><input type="range" id="v-top" min="0" max="95" value="30"></label>
+          <label class="ctl">纹样带下沿 <output id="vo-bot">75%</output><input type="range" id="v-bot" min="5" max="100" value="75"></label>
+        </div>
+        <div id="v-frontctl" hidden>
+          <label class="ctl">中心高度 <output id="vo-cy">50%</output><input type="range" id="v-cy" min="0" max="100" value="50"></label>
+          <label class="ctl">大小 <output id="vo-size">45%</output><input type="range" id="v-size" min="10" max="100" value="45"></label>
+        </div>
+      </div>
+      <label class="ctl">纹样位置<select id="v-zone"></select></label>
+      <label class="chk"><input type="checkbox" id="v-center"> 中心单元放在正面（开光）</label>
+      <label class="ctl">粒子密度 <output id="vo-den">×3</output><input type="range" id="v-den" min="1" max="8" value="3"></label>
+      <label class="ctl">粒子大小 <output id="vo-psz">75%</output><input type="range" id="v-psz" min="30" max="160" value="75"></label>
+      <div class="colrow">
+        <label>纹样颜色 <input type="color" id="v-pcol" value="#eccf96"></label>
+        <label>器物颜色 <input type="color" id="v-bcol" value="#c4b296"></label>
+        <button id="v-colreset" title="恢复默认颜色">恢复默认</button>
+      </div>
+      <label class="ctl">器物亮度 <output id="vo-body">100%</output><input type="range" id="v-body" min="30" max="200" value="100"></label>
+      <label class="ctl">器物材质
+        <select id="v-mat"><option value="clay">陶</option><option value="bronze">青铜</option><option value="white">白模</option></select></label>
+      <div class="btns"><button id="v-reveal">全部显示（不用手电筒）</button><button id="v-front">器物视角回正</button></div>
+      <p class="tips"><b>右边</b>是器物：右手当手电筒照它，照到的地方纹样亮起来，<b>左上</b>的纹样里对应的位置也同步亮起；<b>左下</b>是金色线描贴图（上身效果 / 展开线稿）。<br>
+        <b>手势</b>：一只手 = 手电筒（加抚摸）。两只手 = 左手缩放器物；右手当手电筒，移动时会把粒子轻轻推开（抚摸），停下后弹回；右手做 OK 手势（拇指食指捏住）拖动 = 任意角度翻转器物，捏住时光和抚摸暂停。<br>
+        <b>鼠标</b>：在器物上移动 = 手电筒 + 抚摸；拖动 = 翻转；滚轮 = 缩放。</p>
+      <div class="btns">
+        <button id="v-shot">保存截图</button>
+        <button id="v-glb">导出 .glb</button>
+      </div>
+      <button id="v-back" class="wide">← 返回编辑纹样</button>
+      <div id="v-info" class="info"></div>
+    </section>
+  </aside>
+
+  <footer id="foot">
+    纹样单元引自田亚岐、孙周勇《椽头乾坤——陕西古代瓦当》，陕西人民出版社，2016年，第54页（拓片）。
+    本页为作者基于该拓片的局部提取与重组演示，不构成可公开检索的数据库。
+  </footer>
+</div>
+
+<!-- 首页 -->
+<div id="home">
+  <div class="home-in">
+    <h1>卷云纹 · 提取与赋予</h1>
+    <p class="lead">从拓片中提取卷云纹的局部单元，在器物上重新组合，再用手势“照亮”你的纹样。</p>
+    <div class="home-grid">
+      <section class="card main">
+        <h2>创建我的纹样</h2>
+        <p>从拓片中提取的卷云纹单元出发，在同心环上组合出你自己的纹样，再用手电筒探索、赋予到器物上。</p>
+        <button class="vessel create" id="v-wadang"><b>开始创建</b><span>提取 → 重组 → 探索 → 赋予器物</span></button>
+      </section>
+      <section class="card">
+        <h2>示例</h2>
+        <button class="row" id="ex-orig"><b>原纹样（拓片）</b><span>手电筒探索</span></button>
+        <button class="row" data-example="1"><b>示例组合 1</b><span>打开编辑</span></button>
+        <button class="row" data-example="2"><b>示例组合 2</b><span>打开编辑</span></button>
+        <button class="row" data-example="3"><b>示例组合 3</b><span>打开编辑</span></button>
+      </section>
+      <section class="card">
+        <h2>我的纹样</h2>
+        <div id="my-list"></div>
+        <button class="row" id="b-import"><b>导入设计文件</b><span>.json</span></button>
+        <p class="small">“我的纹样”保存在这个浏览器里，换电脑或清理浏览器数据会丢失；需要长期保存，请在编辑页“导出设计文件”。</p>
+      </section>
+    </div>
+    <p class="small foot">纹样单元引自田亚岐、孙周勇《椽头乾坤——陕西古代瓦当》，陕西人民出版社，2016年，第54页（拓片）。</p>
+  </div>
+</div>
+<input type="file" id="f-import" accept=".json,application/json" hidden>
+<input type="file" id="f-model" accept=".glb,.gltf,.obj,.fbx" hidden>
+<input type="file" id="f-unit" accept="image/*,.svg" hidden>
+
+<script src="data/units.js"></script>
+<script src="vessel.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
