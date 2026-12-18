@@ -236,3 +236,4 @@ body.split #mini{background:transparent}
 .shapes button.on { border-color: var(--gold); color: var(--gold); }
 #draw-ctl { margin: 6px 0 4px; padding: 8px 10px; border: 1px dashed rgba(220,180,106,.4); border-radius: 6px; }
 #draw-ctl .tips { margin: 0 0 6px; }
+.platform-subtitle{margin:8px 0 0;color:var(--gold);font:500 16px/1.5 var(--serif);letter-spacing:.15em}header .platform-subtitle{font-size:14px;margin-top:4px}
