@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 button,input,select{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:240px 1fr 300px;grid-template-rows:auto 1fr auto;gap:0 18px;height:100vh;padding:14px 20px}
 header{grid-column:1/4;padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-header h1{margin:0;font:600 26px var(--serif);color:var(--gold);letter-spacing:.12em}
+header h1{margin:0;font:600 clamp(17px,2vw,26px)/1.2 var(--serif);color:var(--gold);letter-spacing:.01em;text-wrap:balance}
 header p{margin:4px 0 0;color:var(--mute);font-size:13px}
 .ghostbtn{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--text)}
 .ghostbtn:hover{border-color:var(--gold);color:var(--gold)}
@@ -88,7 +88,7 @@ footer{grid-column:1/4;padding-top:8px;border-top:1px solid var(--line);color:va
 #home{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 30%,#1d1610 0%,#0b0908 70%);overflow:auto;padding:40px 24px}
 #home[hidden]{display:none}
 .home-in{max-width:1080px;margin:0 auto}
-.home-in h1{margin:0;font:600 34px var(--serif);color:var(--gold);letter-spacing:.14em}
+.home-in h1{margin:0;font:600 clamp(22px,3vw,34px)/1.2 var(--serif);color:var(--gold);letter-spacing:.01em;text-wrap:balance}
 .lead{color:var(--mute);margin:10px 0 28px;font-size:14.5px}
 .home-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:18px}
 .card{border:1px solid var(--line);border-radius:10px;background:rgba(20,16,13,.85);padding:18px}
